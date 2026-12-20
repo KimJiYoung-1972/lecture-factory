@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>강의안 팩토리 샘플</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#eef3f0; --card:#ffffff; --ink:#17231e; --muted:#5b6b62;
+    --line:#d8e2db; --primary:#146653; --primary-ink:#ffffff;
+    --accent:#e39a2d; --accent-soft:#fdf0da; --primary-soft:#e2f0ea;
+    --danger:#b3382e; --radius:18px;
+    --shadow:0 10px 30px rgba(23,52,42,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111714; --card:#1b231f; --ink:#edf3ef; --muted:#a7b8ad;
+      --line:#2e3a34; --primary:#35b493; --primary-ink:#0b1713;
+      --accent:#f0b04e; --accent-soft:#33281a; --primary-soft:#1d332b;
+      --danger:#ff9a8f; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    font-size:17px; line-height:1.65; word-break:keep-all;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 18px 64px}
+
+  /* 머리말 */
+  .hero{padding:10px 2px 6px}
+  .hero h1{font-size:clamp(28px,6vw,40px);line-height:1.25;margin:0 0 10px;letter-spacing:-.02em}
+  .hero h1 .hl{color:var(--primary)}
+  .hero p{margin:0;color:var(--muted);font-size:17px;max-width:34em}
+  .hero p strong{color:var(--ink)}
+
+  /* 단계 표시 */
+  .steps{display:flex;gap:8px;margin:26px 0 8px;flex-wrap:wrap}
+  .step{
+    flex:1 1 0;min-width:96px;display:flex;align-items:center;gap:9px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:9px 14px 9px 10px;font-weight:700;font-size:15px;
+  }
+  .step .n{
+    flex:none;width:28px;height:28px;border-radius:50%;
+    background:var(--primary-soft);color:var(--primary);
+    display:grid;place-items:center;font-size:15px;font-weight:800;
+  }
+  .step small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;line-height:1.3}
+  @media (max-width:560px){
+    .steps{gap:7px}
+    .step{border-radius:16px;padding:10px 8px;gap:6px;font-size:14px;min-width:0;justify-content:center;text-align:center}
+    .step .n{width:24px;height:24px;font-size:13px}
+    .step small{display:none}
+  }
+
+  section.block{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px 22px;margin-top:20px;
+  }
+  .block-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+  .block-head .num{
+    flex:none;width:30px;height:30px;border-radius:50%;align-self:center;
+    background:var(--primary);color:var(--primary-ink);
+    display:grid;place-items:center;font-weight:800;font-size:16px;
+  }
+  .block-head h2{margin:0;font-size:22px;letter-spacing:-.01em}
+  .block-desc{margin:0 0 18px;color:var(--muted)}
+
+  /* 템플릿 카드 */
+  .templates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){ .templates{grid-template-columns:1fr} }
+  .tpl{
+    text-align:left;border:2px solid var(--line);background:var(--card);
+    border-radius:16px;padding:18px;min-height:44px;width:100%;
+    transition:border-color .15s, background .15s;
+  }
+  .tpl h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tpl p{margin:0;color:var(--muted);font-size:15px}
+  .tpl ul{margin:12px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--muted)}
+  .tpl ul li{padding:3px 0 3px 18px;position:relative}
+  .tpl ul li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .tpl[aria-checked="true"]{border-color:var(--primary);background:var(--primary-soft)}
+  .tpl:disabled{opacity:.55;cursor:not-allowed}
+  .badge{
+    font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;
+    background:var(--primary);color:var(--primary-ink);letter-spacing:.01em;
+  }
+  .badge.soon{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+
+  /* 입력 */
+  .field{margin-top:20px}
+  .field:first-of-type{margin-top:4px}
+  label.lab{display:block;font-weight:800;margin-bottom:8px;font-size:17px}
+  label.lab .hint{font-weight:500;color:var(--muted);font-size:14px;margin-left:6px}
+  input[type="text"],textarea{
+    width:100%;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--card);padding:13px 15px;min-height:52px;
+  }
+  textarea{min-height:84px;resize:vertical}
+  input[type="text"]:focus,textarea:focus{outline:3px solid var(--primary-soft);border-color:var(--primary)}
+  input.invalid{border-color:var(--danger)}
+  .err{display:none;color:var(--danger);font-weight:700;margin-top:8px;font-size:15px}
+  .err.show{display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{
+    border:1.5px solid var(--line);background:var(--card);border-radius:999px;
+    padding:10px 18px;min-height:48px;font-weight:700;font-size:16px;
+    transition:border-color .15s,background .15s,color .15s;
+  }
+  .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .btn{
+    border-radius:14px;border:1.5px solid var(--line);background:var(--card);
+    padding:14px 22px;min-height:56px;font-weight:800;font-size:17px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);flex:1 1 220px;font-size:19px}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible,.chip:focus-visible,.tpl:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* 결과 */
+  #result{display:none}
+  #result.show{display:block}
+  .result-title{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+  .result-meta{color:var(--muted);margin:0 0 18px}
+  .result-meta strong{color:var(--ink)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{
+    border:1.5px solid var(--line);background:var(--card);border-radius:999px;
+    padding:10px 18px;min-height:48px;font-weight:800;font-size:16px;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+  .panel{display:none}
+  .panel.show{display:block}
+  .panel h3{font-size:19px;margin:22px 0 8px}
+  .panel h3:first-child{margin-top:2px}
+  .panel p{margin:0 0 10px}
+  .panel ul,.panel ol{margin:0 0 12px;padding-left:22px}
+  .panel li{margin:5px 0}
+  .flow{list-style:none;padding:0;margin:0}
+  .flow li{
+    display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line);margin:0;
+  }
+  .flow li:first-child{border-top:none;padding-top:4px}
+  .flow .min{
+    flex:none;min-width:64px;height:fit-content;text-align:center;
+    background:var(--accent-soft);color:var(--ink);font-weight:800;
+    border-radius:10px;padding:6px 8px;font-size:15px;
+  }
+  .flow .min small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+  .flow h4{margin:2px 0 3px;font-size:17px}
+  .flow p{margin:0;color:var(--muted);font-size:15.5px}
+  .slide{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+  .slide h4{margin:0 0 4px;font-size:16.5px}
+  .slide h4 .no{color:var(--primary);margin-right:6px}
+  .slide p{margin:0;color:var(--muted);font-size:15.5px}
+  .qa{border-top:1px solid var(--line);padding:14px 0}
+  .qa:first-of-type{border-top:none;padding-top:2px}
+  .qa .q{font-weight:800;margin:0 0 4px}
+  .qa .q::before{content:"Q. ";color:var(--primary)}
+  .qa .a{margin:0;color:var(--muted)}
+  .qa .a::before{content:"A. ";font-weight:800;color:var(--accent)}
+  .write-line{border-bottom:1.5px dashed var(--line);height:38px;margin:6px 0 14px}
+  .checklist{list-style:none;padding:0;margin:0}
+  .checklist li{padding:7px 0 7px 30px;position:relative}
+  .checklist li::before{
+    content:"✓";position:absolute;left:0;top:6px;width:21px;height:21px;
+    border-radius:6px;background:var(--primary-soft);color:var(--primary);
+    display:grid;place-items:center;font-weight:900;font-size:13px;
+  }
+  .toast{
+    display:none;margin-top:14px;background:var(--primary-soft);color:var(--ink);
+    border:1px solid var(--primary);border-radius:12px;padding:13px 16px;font-weight:700;
+  }
+  .toast.show{display:block}
+  .next-note{margin-top:22px;color:var(--muted);font-size:15px;text-align:center}
+  .next-note strong{color:var(--ink)}
+  @media print{
+    body{background:#fff}
+    .steps,.actions,.tabs,.next-note,.hero p{display:none!important}
+    section.block{box-shadow:none;border:none;padding:8px 0}
+    .panel{display:block!important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="hero">
+    <h1>템플릿 고르고 적으면<br><span class="hl">강의안 뼈대</span>가 나와요</h1>
+    <p>일반교육 샘플이에요. <strong>강의안 · PPT 구성 · 활동지 · 예상 질문</strong>까지 한 번에 만들고,
+    복사하거나 파일로 내려받아 반디와 함께 쓸 수 있어요.</p>
+  </header>
+
+  <nav class="steps" aria-label="진행 단계">
+    <div class="step"><span class="n">1</span><span>템플릿<small>종류 고르기</small></span></div>
+    <div class="step"><span class="n">2</span><span>내용 적기<small>대상·시간·주제</small></span></div>
+    <div class="step"><span class="n">3</span><span>결과 받기<small>복사·내려받기</small></span></div>
+  </nav>
+
+  <!-- 1단계 -->
+  <section class="block" aria-labelledby="s1">
+    <div class="block-head"><span class="num">1</span><h2 id="s1">강의 종류를 고르세요</h2></div>
+    <p class="block-desc">샘플에서는 일반교육부터 작게 만들어 봐요.</p>
+    <div class="templates" role="radiogroup" aria-label="강의 템플릿">
+      <button type="button" class="tpl" role="radio" aria-checked="true" id="tpl-general">
+        <h3>일반교육 <span class="badge">샘플</span></h3>
+        <p>주민·성인 대상 교양, 강점 찾기, AI 입문 같은 강의에 맞아요.</p>
+        <ul>
+          <li>도입 → 이해 → 활동 → 마무리 흐름</li>
+          <li>혼자 적어 보는 활동지 포함</li>
+          <li>어려운 말은 쉬운 말로</li>
+        </ul>
+      </button>
+      <button type="button" class="tpl" role="radio" aria-checked="false" disabled aria-disabled="true">
+        <h3>기술교육 <span class="badge soon">다음 단계</span></h3>
+        <p>시스템 실습, 기술이전 교육처럼 실습 비중이 큰 강의예요.</p>
+        <ul>
+          <li>실습 과제지와 평가 문항</li>
+          <li>단계별 실습 안내</li>
+          <li>샘플을 본 뒤 함께 붙여요</li>
+        </ul>
+      </button>
+    </div>
+  </section>
+
+  <!-- 2단계 -->
+  <section class="block" aria-labelledby="s2">
+    <div class="block-head"><span class="num">2</span><h2 id="s2">강의 내용을 적어 주세요</h2></div>
+    <p class="block-desc">제목만 적어도 만들 수 있어요. 나머지는 고르기만 하세요.</p>
+
+    <div class="field">
+      <label class="lab" for="f-title">강의 제목 <span class="hint">꼭 적어 주세요</span></label>
+      <input type="text" id="f-title" placeholder="예: 나를 찾아 떠나는 여행 — 행복·강점 찾기" autocomplete="off">
+      <p class="err" id="title-err">강의 제목을 먼저 적어 주세요. 예시로 채워 보셔도 돼요.</p>
+    </div>
+
+    <div class="field">
+      <span class="lab" id="lab-audience">누가 듣나요?</span>
+      <div class="chips" role="group" aria-labelledby="lab-audience" id="chips-audience">
+        <button type="button" class="chip" aria-pressed="true" data-v="50~70대 주민">50~70대 주민</button>
+        <button type="button" class="chip" aria-pressed="false" data-v="일반 성인">일반 성인</button>
+        <button type="button" class="chip" aria-pressed="false" data-v="직장인">직장인</button>
+        <button type="button" class="chip" aria-pressed="false" data-v="대학생·청년">대학생·청년</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="lab" id="lab-time">얼마나 강의하나요?</span>
+      <div class="chips" role="group" aria-labelledby="lab-time" id="chips-time">
+        <button type="button" class="chip" aria-pressed="false" data-v="30">30분</button>
+        <button type="button" class="chip" aria-pressed="true" data-v="60">60분</button>
+        <button type="button" class="chip" aria-pressed="false" data-v="90">90분</button>
+        <button type="button" class="chip" aria-pressed="false" data-v="120">120분</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lab" for="f-goal">강의가 끝나면 수강생이 무엇을 하게 되면 좋을까요? <span class="hint">안 적으면 제목으로 만들어요</span></label>
+      <textarea id="f-goal" placeholder="예: 내 강점 3가지를 찾고, 나다운 하루 루틴 하나를 정한다"></textarea>
+    </div>
+
+    <div class="field">
+      <label class="lab" for="f-must">꼭 넣을 것 <span class="hint">있으면 적어 주세요</span></label>
+      <input type="text" id="f-must" placeholder="예: 강점 체크 14개, 혼자 작성하기 (짝꿍 나눔 없음)" autocomplete="off">
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="btn-example">예시로 채워 보기</button>
+      <button type="button" class="btn primary" id="btn-make">강의안 만들기 →</button>
+    </div>
+  </section>
+
+  <!-- 3단계 -->
+  <section class="block" id="result" aria-labelledby="s3">
+    <div class="block-head"><span class="num">3</span><h2 id="s3">만들어졌어요</h2></div>
+    <p class="result-title" id="r-title"></p>
+    <p class="result-meta" id="r-meta"></p>
+
+    <div class="tabs" role="tablist" aria-label="결과 종류">
+      <button type="button" class="tab" role="tab" aria-selected="true" data-panel="p-plan">강의안</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-panel="p-ppt">PPT 구성</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-panel="p-sheet">활동지</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-panel="p-qa">예상 질문</button>
+    </div>
+
+    <div class="panel show" id="p-plan" role="tabpanel"></div>
+    <div class="panel" id="p-ppt" role="tabpanel"></div>
+    <div class="panel" id="p-sheet" role="tabpanel"></div>
+    <div class="panel" id="p-qa" role="tabpanel"></div>
+
+    <h3 style="font-size:19px;margin:26px 0 8px">보내기 전 검수</h3>
+    <ul class="checklist">
+      <li>시간 배분을 더하면 전체 시간과 맞는지 확인해요</li>
+      <li>PPT 글자는 뒤에서도 읽히게 크게 잡아요</li>
+      <li>어려운 용어는 쉬운 말로 바꿨는지 봐요</li>
+      <li>개인정보가 들어 있지 않은지 확인해요</li>
+    </ul>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="btn-copy">전체 복사하기</button>
+      <button type="button" class="btn" id="btn-download">파일로 내려받기</button>
+    </div>
+    <p class="toast" id="toast" role="status"></p>
+    <p class="next-note">복사한 내용을 <strong>허브에 붙여넣거나 반디에게 보내면</strong> 함께 다듬을 수 있어요.<br>
+    마음에 들면 다음 단계에서 <strong>기술교육 템플릿</strong>을 붙여요.</p>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* 칩 선택 (하나만) */
+  function chipGroup(id){
+    var box = $(id);
+    box.addEventListener("click", function(e){
+      var btn = e.target.closest(".chip");
+      if(!btn) return;
+      box.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+    });
+    return function(){
+      var on = box.querySelector('.chip[aria-pressed="true"]');
+      return on ? on.getAttribute("data-v") : "";
+    };
+  }
+  var getAudience = chipGroup("chips-audience");
+  var getTime = chipGroup("chips-time");
+
+  /* 예시 채우기 */
+  $("btn-example").addEventListener("click", function(){
+    $("f-title").value = "나를 찾아 떠나는 여행 — 행복·강점 찾기";
+    $("f-goal").value = "내 강점 3가지를 찾고, 나다운 하루 루틴 하나를 정한다";
+    $("f-must").value = "강점 체크 14개, 혼자 작성하기 (짝꿍 나눔 없음)";
+    $("f-title").classList.remove("invalid");
+    $("title-err").classList.remove("show");
+    $("f-title").focus();
+  });
+
+  /* 시간 배분표 */
+  var PLANS = {
+    "30": [
+      [5,  "도입 — 마음 열기", "인사, 오늘 주제를 한 문장으로 소개하고 기대를 물어요."],
+      [10, "핵심 이해", "주제의 핵심 개념 2~3가지만 쉬운 말과 사례로 설명해요."],
+      [10, "활동 — 직접 해 보기", "활동지로 혼자 적어 보며 내 이야기로 바꿔요."],
+      [5,  "마무리 — 한 가지 약속", "오늘 찾은 것을 한 줄로 적고, 다음 실천을 정해요."]
+    ],
+    "60": [
+      [10, "도입 — 마음 열기", "인사, 오늘 주제와 목표를 소개하고 가벼운 질문으로 시작해요."],
+      [15, "이해 — 핵심 개념", "핵심 개념을 사례와 함께 설명해요. 어려운 말은 쉬운 말로 바꿔요."],
+      [20, "찾기 — 활동과 실습", "활동지로 직접 해 보며 내 강점·내 방법을 찾아요. 강사는 돌아다니며 도와요."],
+      [10, "적용 — 내 생활에 붙이기", "찾은 것을 일상 루틴이나 다음 행동 하나로 연결해요."],
+      [5,  "마무리 — 한 가지 약속", "오늘의 한 줄을 적고, 서로 응원하며 마쳐요."]
+    ],
+    "90": [
+      [10, "도입 — 마음 열기", "인사, 오늘 주제와 목표 소개, 기대 나누기."],
+      [25, "이해 — 핵심 개념 1", "첫 번째 핵심을 사례 중심으로 설명해요."],
+      [25, "이해 — 핵심 개념 2", "두 번째 핵심을 설명하고 앞 내용과 연결해요."],
+      [20, "활동 — 직접 해 보기", "활동지로 적용해 보고, 원하는 분만 짧게 나눠요."],
+      [10, "마무리 — 약속과 안내", "실천 약속을 적고 다음 시간·자료를 안내해요."]
+    ],
+    "120": [
+      [15, "도입 — 마음 열기", "인사, 목표 소개, 오늘 흐름 안내, 기대 나누기."],
+      [30, "이해 — 핵심 개념", "핵심을 사례와 질문으로 차근차근 풀어요."],
+      [35, "실습 — 단계별 해 보기", "단계별로 따라 하며 중간 점검을 해요. 쉬는 시간 10분을 중간에 넣어요."],
+      [25, "적용 — 내 것으로 만들기", "내 상황에 맞게 바꾸고, 막히는 점을 함께 풀어요."],
+      [15, "마무리 — 정리와 약속", "핵심 3가지를 정리하고 실천 약속을 적어요."]
+    ]
+  };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  var lastText = "", lastTitle = "";
+
+  function build(){
+    var title = $("f-title").value.trim();
+    if(!title){
+      $("f-title").classList.add("invalid");
+      $("title-err").classList.add("show");
+      $("f-title").focus();
+      $("f-title").scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    $("f-title").classList.remove("invalid");
+    $("title-err").classList.remove("show");
+
+    var audience = getAudience();
+    var minutes = getTime();
+    var goal = $("f-goal").value.trim() || ("「" + title + "」의 핵심을 이해하고, 내 생활에 적용할 한 가지를 정한다");
+    var must = $("f-must").value.trim();
+    var plan = PLANS[minutes] || PLANS["60"];
+
+    /* 누적 시간 */
+    var acc = 0, rows = plan.map(function(p){
+      var from = acc; acc += p[0];
+      return {min:p[0], from:from, to:acc, name:p[1], desc:p[2]};
+    });
+
+    /* PPT 구성 */
+    var slides = [
+      ["표지", title + " · " + audience + " 대상 " + minutes + "분"],
+      ["오늘의 목표", goal],
+      ["왜 지금 이 주제인가요?", "수강생의 일상과 연결되는 사례 하나로 시작해요."],
+      ["핵심 개념 1", "가장 중요한 개념을 쉬운 말 + 그림 하나로."],
+      ["핵심 개념 2", "두 번째 개념과 실제 사례."],
+      ["활동 안내", "활동지를 나눠 주고, 하는 방법을 한 장으로 보여 줘요."],
+      ["활동 시간", "조용한 음악과 함께 혼자 적는 시간. 남은 시간을 화면에 띄워요."],
+      ["정리 — 핵심 3가지", "오늘 배운 것을 세 줄로 다시 보여 줘요."],
+      ["나의 한 가지 약속", "각자 정한 실천을 적는 화면."],
+      ["마무리 인사", "감사 인사와 다음 안내, 질문 받기."]
+    ];
+    if(minutes === "30") slides = [slides[0],slides[1],slides[3],slides[5],slides[6],slides[7],slides[9]];
+    if(minutes === "90" || minutes === "120"){
+      slides.splice(5,0,["중간 점검","여기까지 이해했는지 손 들어 확인하고, 질문을 받아요."]);
+      slides.splice(8,0,["자주 막히는 점","수강생이 어려워하는 지점과 해결 방법을 보여 줘요."]);
+    }
+
+    /* 활동지 */
+    var sheet = [
+      ["1단계 · 돌아보기", "최근에 「" + title + "」와 관련해 기억나는 내 경험을 한 줄로 적어 보세요."],
+      ["2단계 · 오늘 찾은 것", "오늘 강의에서 내게 가장 와닿은 것 3가지를 골라 적어 보세요."],
+      ["3단계 · 나의 약속", "내일부터 해 볼 한 가지를 정해 적어 보세요. 언제, 어디서 할지도 함께요."]
+    ];
+
+    /* 예상 질문 */
+    var qa = [
+      ["너무 어려우면 어떻게 하나요?",
+       "처음부터 다 이해하지 않으셔도 돼요. 오늘은 핵심 " + (minutes==="30"?"2":"3") + "가지만 가져가시면 충분합니다. 활동 시간에 천천히 도와드릴게요."],
+      ["제가 잘하고 있는 건지 모르겠어요.",
+       "정답이 있는 활동이 아니에요. 적으신 그대로가 오늘의 결과입니다. 막히면 손 들어 주세요."],
+      ["집에 가서 혼자 다시 해 볼 수 있나요?",
+       "활동지를 그대로 가져가세요. 오늘 정한 한 가지 약속부터 해 보시고, 다음에 오실 때 이야기 나눠요."],
+      ["자료를 받을 수 있나요?",
+       "강의가 끝나면 핵심 정리 자료를 나눠 드립니다. PPT 전체가 필요하시면 말씀해 주세요."],
+      ["시간이 부족해서 다 못 했어요.",
+       "괜찮아요. 집에서 이어서 적으셔도 됩니다. 오늘은 시작하는 것이 목표였어요."]
+    ];
+
+    /* 화면 그리기 */
+    $("r-title").textContent = title;
+    $("r-meta").innerHTML = "일반교육 · <strong>" + esc(audience) + "</strong> · <strong>" + minutes + "분</strong>" +
+      (must ? " · 꼭 넣을 것: <strong>" + esc(must) + "</strong>" : "");
+
+    $("p-plan").innerHTML =
+      "<h3>강의 목표</h3><p>" + esc(goal) + "</p>" +
+      (must ? "<h3>꼭 넣을 것</h3><p>" + esc(must) + "</p>" : "") +
+      "<h3>시간 배분 (" + minutes + "분)</h3><ul class='flow'>" +
+      rows.map(function(r){
+        return "<li><span class='min'>" + r.min + "분<small>" + r.from + "~" + r.to + "분</small></span>" +
+          "<span><h4>" + esc(r.name) + "</h4><p>" + esc(r.desc) + "</p></span></li>";
+      }).join("") + "</ul>" +
+      "<h3>준비물</h3><ul><li>활동지 인쇄본 (인원수 + 여유분)</li><li>볼펜</li><li>PPT 파일과 노트북, 연결 케이블</li></ul>";
+
+    $("p-ppt").innerHTML = "<h3>슬라이드 " + slides.length + "장 구성</h3>" +
+      slides.map(function(s,i){
+        return "<div class='slide'><h4><span class='no'>" + (i+1) + "장</span>" + esc(s[0]) + "</h4><p>" + esc(s[1]) + "</p></div>";
+      }).join("") +
+      "<p>글자는 크게, 한 장에 한 가지씩만 담아요.</p>";
+
+    $("p-sheet").innerHTML = "<h3>활동지 — " + esc(title) + "</h3>" +
+      "<p>이름: ____________ &nbsp;&nbsp; 날짜: ____________</p>" +
+      sheet.map(function(s){
+        return "<h3>" + esc(s[0]) + "</h3><p>" + esc(s[1]) + "</p><div class='write-line'></div><div class='write-line'></div>";
+      }).join("");
+
+    $("p-qa").innerHTML = "<h3>예상 질문과 답변</h3>" +
+      qa.map(function(x){
+        return "<div class='qa'><p class='q'>" + esc(x[0]) + "</p><p class='a'>" + esc(x[1]) + "</p></div>";
+      }).join("");
+
+    /* 복사·내려받기용 전체 텍스트 */
+    var L = [];
+    L.push("■ 강의안 — " + title);
+    L.push("일반교육 · " + audience + " · " + minutes + "분");
+    L.push("");
+    L.push("[강의 목표] " + goal);
+    if(must) L.push("[꼭 넣을 것] " + must);
+    L.push("");
+    L.push("[시간 배분]");
+    rows.forEach(function(r){ L.push("- " + r.from + "~" + r.to + "분 (" + r.min + "분) " + r.name + " — " + r.desc); });
+    L.push("");
+    L.push("[준비물] 활동지 인쇄본, 볼펜, PPT 파일과 노트북");
+    L.push("");
+    L.push("■ PPT 구성 (" + slides.length + "장)");
+    slides.forEach(function(s,i){ L.push((i+1) + "장. " + s[0] + " — " + s[1]); });
+    L.push("");
+    L.push("■ 활동지 — " + title);
+    sheet.forEach(function(s){ L.push(s[0] + ": " + s[1]); L.push("  → "); });
+    L.push("");
+    L.push("■ 예상 질문과 답변");
+    qa.forEach(function(x){ L.push("Q. " + x[0]); L.push("A. " + x[1]); });
+    lastText = L.join("\n");
+    lastTitle = title;
+
+    var res = $("result");
+    res.classList.add("show");
+    $("toast").classList.remove("show");
+    res.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  $("btn-make").addEventListener("click", build);
+  $("f-title").addEventListener("keydown", function(e){ if(e.key === "Enter") build(); });
+
+  /* 탭 */
+  document.querySelectorAll(".tab").forEach(function(tab){
+    tab.addEventListener("click", function(){
+      document.querySelectorAll(".tab").forEach(function(t){ t.setAttribute("aria-selected","false"); });
+      tab.setAttribute("aria-selected","true");
+      document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("show"); });
+      $(tab.getAttribute("data-panel")).classList.add("show");
+    });
+  });
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  }
+
+  /* 복사 */
+  $("btn-copy").addEventListener("click", function(){
+    if(!lastText) return;
+    function done(){ toast("복사했어요. 허브 문서나 반디에게 보낼 메시지에 붙여넣으세요."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastText).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = lastText; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("복사가 안 됐어요. 파일로 내려받기를 눌러 주세요."); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* 내려받기 */
+  $("btn-download").addEventListener("click", function(){
+    if(!lastText) return;
+    var safe = lastTitle.replace(/[\\/:*?"<>|]/g," ").trim() || "강의안";
+    var blob = new Blob(["\uFEFF" + lastText], {type:"text/plain;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = safe + "_강의안.txt";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast("파일을 내려받았어요. 다운로드 폴더에서 확인하세요.");
+  });
+})();
+</script>
+</body>
+</html>
