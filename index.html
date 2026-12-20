@@ -136,6 +136,77 @@
   .design-summary .dots{display:flex;gap:5px;margin:8px 0}
   .design-summary .dots i{flex:1;height:20px;border-radius:6px;border:1px solid rgba(0,0,0,.12)}
 
+  /* v7 슬라이드 미리보기 (16:9, 옆으로 넘기기) */
+  .slide-prev-title{margin:18px 0 4px;font-size:17px;font-weight:800;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .slide-prev-title small{font-weight:600;font-size:14px;color:var(--muted)}
+  .slide-prev-wrap{
+    display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;padding:6px 0 14px;margin:0 0 2px;
+    scrollbar-color:var(--line) transparent;
+  }
+  .slide-prev-wrap::-webkit-scrollbar{height:8px}
+  .slide-prev-wrap::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}
+  .slide-prev{
+    position:relative;flex:0 0 100%;width:100%;min-width:100%;
+    aspect-ratio:16/9;scroll-snap-align:center;scroll-snap-stop:always;
+    border-radius:16px;overflow:hidden;
+    box-shadow:0 8px 22px rgba(23,52,42,.14),0 0 0 1px rgba(0,0,0,.06);
+    container-type:inline-size;--u:1cqw;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    line-height:1.3;word-break:keep-all;text-align:left;
+  }
+  @supports not (width:1cqw){ .slide-prev{--u:clamp(3.1px,.9vw,8px)} }
+  @supports not (aspect-ratio:16/9){ .slide-prev{height:0;padding-bottom:56.25%} }
+  .slide-prev i{position:absolute;display:block}
+  .slide-prev .sp-bar-v{left:0;top:0;width:2.1%;height:100%;background:var(--sp-primary)}
+  .slide-prev .sp-bar-h{left:0;bottom:0;width:100%;height:3.33%;background:var(--sp-accent)}
+  .slide-prev .sp-cover-title{position:absolute;left:7.1%;top:21.3%;width:86.3%;height:33.3%;display:flex;align-items:center;overflow:hidden}
+  .slide-prev .sp-cover-title>span{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+    width:100%;font-weight:800;line-height:1.12;letter-spacing:-.01em;color:var(--sp-primary);
+  }
+  .slide-prev .sp-cover-sub{position:absolute;left:7.1%;top:57.5%;width:86.3%;height:7%;display:flex;align-items:center;overflow:hidden}
+  .slide-prev .sp-cover-sub>span{
+    font-size:max(9px,calc(2.083*var(--u)));color:var(--sp-ink);line-height:1.25;font-weight:500;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:100%;
+  }
+  .slide-prev .sp-cover-goal{position:absolute;left:7.1%;top:66%;width:86.3%;height:24%;overflow:hidden}
+  .slide-prev .sp-cover-goal>span{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+    font-size:max(8.5px,calc(1.875*var(--u)));color:#5B6B62;line-height:1.38;font-weight:500;width:100%;
+  }
+  .slide-prev .sp-accent-bar{left:6%;top:8.27%;width:.9%;height:10.67%;background:var(--sp-accent)}
+  .slide-prev .sp-title{position:absolute;left:8.1%;top:5.5%;width:84.75%;height:16.5%;display:flex;align-items:center;overflow:hidden}
+  .slide-prev .sp-title>span{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+    width:100%;font-weight:800;line-height:1.12;letter-spacing:-.01em;color:var(--sp-primary);
+  }
+  .slide-prev .sp-rule{left:8.1%;top:22.4%;width:84.75%;height:.65%;min-height:1px;background:var(--sp-accent)}
+  .slide-prev .sp-text{position:absolute;left:8.1%;top:27.33%;width:57.75%;height:56%;overflow:hidden;color:var(--sp-ink)}
+  .slide-prev .sp-text.wide{width:84.75%}
+  .slide-prev .sp-text>span{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden;
+    font-size:max(7.5px,calc(2.917*var(--u)));line-height:1.35;font-weight:400;width:100%;
+  }
+  .slide-prev .sp-img{
+    position:absolute;left:68.25%;top:27.33%;width:24.75%;height:34.67%;
+    background:var(--sp-secondary);border-radius:3.6%;
+    display:flex;align-items:center;justify-content:center;text-align:center;padding:4%;overflow:hidden;
+  }
+  .slide-prev .sp-img>span{
+    color:#fff;font-weight:800;font-size:max(8px,calc(1.667*var(--u)));line-height:1.2;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;
+  }
+  .slide-prev .sp-foot{position:absolute;left:8.1%;top:87%;width:76%;height:6%;display:flex;align-items:center;overflow:hidden}
+  .slide-prev .sp-foot>span{
+    font-size:max(8px,calc(1.25*var(--u)));color:#5B6B62;line-height:1.2;font-weight:500;
+    width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .slide-prev .sp-pageno{
+    position:absolute;right:5.5%;bottom:4.5%;font-size:max(8px,calc(1.146*var(--u)));
+    color:#5B6B62;line-height:1;white-space:nowrap;text-align:right;font-weight:500;
+  }
+
   /* 입력 */
   .field{margin-top:20px}
   .field:first-of-type{margin-top:4px}
@@ -290,7 +361,7 @@
 
   <header class="hero">
     <h1>템플릿 고르고 적으면<br><span class="hl">강의안 뼈대</span>가 나와요</h1>
-    <p>일반교육·기술교육 흐름에 색상·이미지·장표 템플릿까지 고르는 v6예요. <strong>강의안 · PPT 구성 · 활동지 · 예상 질문</strong>까지 한 번에 만들고,
+    <p>일반교육·기술교육 흐름에 색상·이미지·장표 템플릿까지 고르는 v7이에요. <strong>강의안 · PPT 구성 · 활동지 · 예상 질문</strong>까지 한 번에 만들고,
     복사하거나 파일로 내려받아 반디와 함께 쓸 수 있어요.</p>
   </header>
 
@@ -449,7 +520,7 @@
     <p class="toast" id="toast" role="status"></p>
     <p class="next-note">복사한 내용을 <strong>허브에 붙여넣거나 반디에게 보내면</strong> 함께 다듬을 수 있어요.<br>
     마음에 들면 다음 단계에서 <strong>기술교육 템플릿</strong>을 붙여요.<br>
-    <span class="ver">v6 · 2026-12-20 — 강사 대본·진행 팁</span></p>
+    <span class="ver">v7 · 2026-12-20 — PPT 슬라이드 미리보기</span></p>
   </section>
 
 </main>
@@ -783,12 +854,43 @@
       }).join("") + "</ul>" +
       "<h3>준비물</h3><ul><li>활동지 인쇄본 (인원수 + 여유분)</li><li>볼펜</li><li>PPT 파일과 노트북, 연결 케이블</li></ul>";
 
+    /* v7: 16:9 슬라이드 모양 미리보기 (buildPptx와 같은 배치·색) */
+    var total = slides.length;
+    var noImg = design.imageStyle === "이미지 없이 큰 글자만";
+    var spStyle = "background:" + design.bg + ";color:" + design.ink +
+      ";--sp-primary:" + design.primary + ";--sp-secondary:" + design.secondary + ";--sp-accent:" + design.accent + ";";
+    var previewHtml = "<div class='slide-prev-title'>🖼️ 슬라이드 미리보기 <small>— 옆으로 넘겨 보세요 (" + total + "장)</small></div>" +
+      "<div class='slide-prev-wrap' role='region' aria-label='슬라이드 미리보기'>" +
+      slides.map(function(s,i){
+        if(i === 0){
+          var tl = String(title).length;
+          return "<div class='slide-prev sp-cover' style='" + spStyle + "' aria-label='표지 미리보기'>" +
+            "<i class='sp-bar-v'></i><i class='sp-bar-h'></i>" +
+            "<div class='sp-cover-title'><span style='font-size:max(12px,calc(" + (tl > 24 ? "3.75" : "4.583") + "*var(--u)))'>" + esc(title) + "</span></div>" +
+            "<div class='sp-cover-sub'><span>일반교육 · " + esc(audience) + " · " + esc(minutes) + "분</span></div>" +
+            (goal ? "<div class='sp-cover-goal'><span>오늘의 목표 — " + esc(goal) + "</span></div>" : "") +
+            "<div class='sp-pageno'>1 / " + total + "</div></div>";
+        }
+        var lay = layoutFor(s[0], i, total);
+        var stl = String(s[0]).length;
+        return "<div class='slide-prev sp-body' style='" + spStyle + "' aria-label='" + (i+1) + "장 미리보기'>" +
+          "<i class='sp-accent-bar'></i>" +
+          "<div class='sp-title'><span style='font-size:max(11px,calc(" + (stl > 24 ? "3.75" : "4.167") + "*var(--u)))'>" + esc(s[0]) + "</span></div>" +
+          "<i class='sp-rule'></i>" +
+          "<div class='sp-text" + (noImg ? " wide" : "") + "'><span>" + nl2br(s[1]) + "</span></div>" +
+          (noImg ? "" : "<div class='sp-img'><span>" + esc(design.imageStyle) + " 자리</span></div>") +
+          "<div class='sp-foot'><span>장표: " + esc(lay) + " · 이미지: " + esc(design.imageStyle) + "</span></div>" +
+          "<div class='sp-pageno'>" + (i+1) + " / " + total + "</div></div>";
+      }).join("") +
+      "</div>";
+
     $("p-ppt").innerHTML = "<h3>슬라이드 " + slides.length + "장 구성</h3>" +
       "<div class='design-summary'><strong>디자인 — " + esc(design.paletteName) + "</strong>" +
       "<div class='dots'><i style='background:" + design.primary + "'></i><i style='background:" + design.secondary +
       "'></i><i style='background:" + design.accent + "'></i><i style='background:" + design.bg + "'></i></div>" +
       "<p style='margin:0'>이미지: <strong>" + esc(design.imageStyle) + "</strong> · 장표: " + esc(design.layouts.join(" · ")) +
       "<br>제목 36~44pt · 본문 28pt 이상, 한 장에 한 가지씩만 담아요.</p></div>" +
+      previewHtml +
       slides.map(function(s,i){
         var lay = layoutFor(s[0], i, slides.length);
         return "<div class='slide'><h4><span class='no'>" + (i+1) + "장</span>" + esc(s[0]) + "</h4><p>" + esc(s[1]) + "</p>" +
