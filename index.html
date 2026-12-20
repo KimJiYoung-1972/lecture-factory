@@ -186,11 +186,27 @@
   .toast.show{display:block}
   .next-note{margin-top:22px;color:var(--muted);font-size:15px;text-align:center}
   .next-note strong{color:var(--ink)}
+  .next-note .ver{display:inline-block;margin-top:6px;font-size:13px;opacity:.85}
   @media print{
     body{background:#fff}
     .steps,.actions,.tabs,.next-note,.hero p{display:none!important}
     section.block{box-shadow:none;border:none;padding:8px 0}
     .panel{display:block!important}
+  }
+  /* 활동지 인쇄 전용 (팝업이 막혔을 때 같은 페이지에서 출력) */
+  #print-sheet{display:none}
+  #print-sheet h1{font-size:21pt;color:#146653;margin:0 0 3mm;line-height:1.3;letter-spacing:-.01em}
+  #print-sheet .meta{font-size:16pt;margin:0 0 6mm;padding-bottom:3mm;border-bottom:1.5pt solid #146653}
+  #print-sheet .blank{display:inline-block;min-width:46mm;border-bottom:1.2pt solid #1F2A24}
+  #print-sheet section{margin:0 0 5mm}
+  #print-sheet h2{font-size:18pt;color:#146653;margin:0 0 1.5mm;padding-left:3mm;border-left:4pt solid #E39A2D;line-height:1.3}
+  #print-sheet .q{font-size:16pt;margin:0 0 2mm;color:#1F2A24;line-height:1.5}
+  #print-sheet .line{border-bottom:1.3pt dashed #9aa8a0;height:11mm}
+  #print-sheet .foot{margin:5mm 0 0;font-size:11pt;color:#5b6b62;text-align:right}
+  @media print{
+    body.print-sheet-mode{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body.print-sheet-mode .wrap{display:none!important}
+    body.print-sheet-mode #print-sheet{display:block!important}
   }
 </style>
 </head>
@@ -311,14 +327,20 @@
     <div class="actions">
       <button type="button" class="btn primary" id="btn-copy">전체 복사하기</button>
       <button type="button" class="btn" id="btn-download">파일로 내려받기</button>
+      <button type="button" class="btn" id="btn-pptx">📊 PPT 내려받기 (.pptx)</button>
+      <button type="button" class="btn" id="btn-print-sheet">🖨️ 활동지 PDF</button>
     </div>
     <p class="toast" id="toast" role="status"></p>
     <p class="next-note">복사한 내용을 <strong>허브에 붙여넣거나 반디에게 보내면</strong> 함께 다듬을 수 있어요.<br>
-    마음에 들면 다음 단계에서 <strong>기술교육 템플릿</strong>을 붙여요.</p>
+    마음에 들면 다음 단계에서 <strong>기술교육 템플릿</strong>을 붙여요.<br>
+    <span class="ver">v2 · 2026-12-20 — PPT·활동지 PDF 내려받기 추가</span></p>
   </section>
 
 </main>
 
+<div id="print-sheet" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"></script>
 <script>
 (function(){
   "use strict";
@@ -388,7 +410,7 @@
     });
   }
 
-  var lastText = "", lastTitle = "";
+  var lastText = "", lastTitle = "", lastData = null;
 
   function build(){
     var title = $("f-title").value.trim();
@@ -509,6 +531,7 @@
     qa.forEach(function(x){ L.push("Q. " + x[0]); L.push("A. " + x[1]); });
     lastText = L.join("\n");
     lastTitle = title;
+    lastData = { title:title, audience:audience, minutes:minutes, goal:goal, must:must, rows:rows, slides:slides, sheet:sheet, qa:qa };
 
     var res = $("result");
     res.classList.add("show");
@@ -561,6 +584,129 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
     toast("파일을 내려받았어요. 다운로드 폴더에서 확인하세요.");
+  });
+
+  /* 파일명 정리 (못 쓰는 문자 제거·공백 정리·60자 제한) */
+  function safeName(t){
+    var s = String(t).replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+    if(!s) s = "강의안";
+    if(s.length > 60) s = s.slice(0, 60).trim();
+    return s;
+  }
+
+  /* PPT 내려받기 (PptxGenJS, 브라우저에서 생성) */
+  $("btn-pptx").addEventListener("click", function(){
+    if(!lastData) return;
+    if(typeof PptxGenJS === "undefined"){
+      toast("PPT 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
+      return;
+    }
+    var d = lastData;
+    var FONT = "맑은 고딕", INK = "1F2A24", GREEN = "146653", IVORY = "F7F4EC", ACCENT = "E39A2D", MUTED = "5B6B62";
+    var total = d.slides.length;
+    function fail(){ toast("PPT 파일을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+    var pptx;
+    try{
+      pptx = new PptxGenJS();
+      pptx.defineLayout({ name:"WIDE_16x9", width:13.333, height:7.5 });
+      pptx.layout = "WIDE_16x9";
+      pptx.title = d.title;
+      pptx.author = "강의안 팩토리";
+
+      /* 표지 (slides[0] '표지' 자리를 대신함) */
+      var s0 = pptx.addSlide();
+      s0.background = { color:IVORY };
+      s0.addShape(pptx.ShapeType.rect, { x:0, y:0, w:0.28, h:7.5, fill:{ color:GREEN }, line:{ color:GREEN } });
+      s0.addShape(pptx.ShapeType.rect, { x:0, y:7.25, w:13.333, h:0.25, fill:{ color:ACCENT }, line:{ color:ACCENT } });
+      s0.addText(d.title, { x:0.95, y:1.6, w:11.5, h:2.5, fontSize:d.title.length > 24 ? 36 : 40, bold:true, color:GREEN, fontFace:FONT, valign:"middle", lineSpacingMultiple:1.12, margin:0 });
+      s0.addText("일반교육 · " + d.audience + " · " + d.minutes + "분", { x:0.95, y:4.35, w:11.5, h:0.5, fontSize:20, color:INK, fontFace:FONT, margin:0 });
+      if(d.goal) s0.addText("오늘의 목표 — " + d.goal, { x:0.95, y:5.0, w:11.5, h:1.0, fontSize:18, color:MUTED, fontFace:FONT, valign:"top", margin:0 });
+      s0.addText("1 / " + total, { x:11.2, y:6.9, w:1.4, h:0.3, fontSize:11, color:MUTED, fontFace:FONT, align:"right", margin:0 });
+      s0.addNotes("표지. " + d.title + "\n일반교육 · " + d.audience + " · " + d.minutes + "분" + (d.goal ? "\n오늘의 목표: " + d.goal : ""));
+
+      /* 내용 슬라이드 */
+      for(var i = 1; i < d.slides.length; i++){
+        var sl = d.slides[i];
+        var tl = String(sl[0]).length, bl = String(sl[1]).length;
+        var s = pptx.addSlide();
+        s.background = { color:IVORY };
+        s.addShape(pptx.ShapeType.rect, { x:0.8, y:0.62, w:0.12, h:0.8, fill:{ color:ACCENT }, line:{ color:ACCENT } });
+        s.addText(sl[0], { x:1.08, y:0.5, w:11.3, h:1.05, fontSize: tl > 24 ? 30 : (tl > 14 ? 32 : 34), bold:true, color:GREEN, fontFace:FONT, valign:"middle", margin:0 });
+        s.addShape(pptx.ShapeType.rect, { x:1.08, y:1.68, w:11.3, h:0.045, fill:{ color:ACCENT }, line:{ color:ACCENT } });
+        s.addText(sl[1], { x:1.08, y:2.05, w:11.3, h:3.4, fontSize: bl > 70 ? 18 : (bl > 45 ? 20 : 22), color:INK, fontFace:FONT, valign:"top", lineSpacingMultiple:1.35, margin:0 });
+        s.addText((i + 1) + " / " + total, { x:11.2, y:6.9, w:1.4, h:0.3, fontSize:11, color:MUTED, fontFace:FONT, align:"right", margin:0 });
+        s.addNotes(sl[0] + "\n" + sl[1]);
+      }
+    }catch(e){ fail(); return; }
+
+    var fileName = safeName(d.title) + "_강의안.pptx";
+    toast("PPT를 만들고 있어요…");
+    try{
+      var p = pptx.writeFile({ fileName: fileName });
+      if(p && typeof p.then === "function"){
+        p.then(function(){ toast("PPT를 내려받았어요 — " + fileName); }, fail);
+      } else {
+        toast("PPT를 내려받았어요 — " + fileName);
+      }
+    }catch(e){ fail(); }
+  });
+
+  /* 활동지 인쇄 (PDF로 저장) */
+  function sheetBody(d){
+    var lines = '<div class="line"></div><div class="line"></div><div class="line"></div>';
+    return '<h1>활동지 — ' + esc(d.title) + '</h1>' +
+      '<p class="meta">이름: <span class="blank"></span> &nbsp;&nbsp; 날짜: <span class="blank"></span></p>' +
+      d.sheet.map(function(s){
+        return '<section><h2>' + esc(s[0]) + '</h2><p class="q">' + esc(s[1]) + '</p>' + lines + '</section>';
+      }).join("") +
+      '<p class="foot">일반교육 · ' + esc(d.audience) + ' · ' + esc(d.minutes) + '분</p>';
+  }
+  var SHEET_CSS =
+    "@page{size:A4;margin:14mm}" +
+    "*{box-sizing:border-box}" +
+    "html,body{margin:0;padding:0}" +
+    "body{font-family:'Pretendard Variable',Pretendard,-apple-system,'Malgun Gothic','맑은 고딕',sans-serif;color:#1F2A24;font-size:17pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+    "h1{font-size:21pt;color:#146653;margin:0 0 3mm;letter-spacing:-.01em;line-height:1.3}" +
+    ".meta{font-size:16pt;margin:0 0 6mm;padding-bottom:3mm;border-bottom:1.5pt solid #146653}" +
+    ".blank{display:inline-block;min-width:46mm;border-bottom:1.2pt solid #1F2A24}" +
+    "section{margin:0 0 5mm}" +
+    "h2{font-size:18pt;color:#146653;margin:0 0 1.5mm;padding-left:3mm;border-left:4pt solid #E39A2D;line-height:1.3}" +
+    ".q{font-size:16pt;margin:0 0 2mm}" +
+    ".line{border-bottom:1.3pt dashed #9aa8a0;height:11mm}" +
+    ".foot{margin:5mm 0 0;font-size:11pt;color:#5b6b62;text-align:right}";
+
+  $("btn-print-sheet").addEventListener("click", function(){
+    if(!lastData) return;
+    var d = lastData;
+    var w = null;
+    try{ w = window.open("", "_blank"); }catch(e){ w = null; }
+    if(w && w.document){
+      w.document.open();
+      w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>활동지 — ' + esc(d.title) + '</title><style>' + SHEET_CSS + '</style></head><body>' + sheetBody(d) + '<script>window.addEventListener("afterprint",function(){window.close();});<\/script></body></html>');
+      w.document.close();
+      try{ w.focus(); }catch(e){}
+      setTimeout(function(){ try{ w.print(); }catch(e){} }, 350);
+      toast("활동지 인쇄 창을 열었어요. 'PDF로 저장'을 고르세요.");
+      return;
+    }
+    /* 팝업이 막히면 같은 페이지에서 인쇄 전용 모드로 */
+    $("print-sheet").innerHTML = sheetBody(d);
+    if(!$("sheet-page-style")){
+      var st = document.createElement("style");
+      st.id = "sheet-page-style";
+      st.textContent = "@page{size:A4;margin:14mm}";
+      document.head.appendChild(st);
+    }
+    document.body.classList.add("print-sheet-mode");
+    toast("인쇄 창에서 'PDF로 저장'을 고르세요.");
+    window.print();
+  });
+
+  window.addEventListener("afterprint", function(){
+    if(document.body.classList.contains("print-sheet-mode")){
+      document.body.classList.remove("print-sheet-mode");
+      var st = $("sheet-page-style"); if(st && st.parentNode) st.parentNode.removeChild(st);
+    }
   });
 })();
 </script>
