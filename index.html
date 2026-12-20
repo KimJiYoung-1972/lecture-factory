@@ -112,6 +112,15 @@
   .field.ai-key{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
   .field.ai-key label.lab{font-size:15px;font-weight:700;margin-bottom:6px}
   .field.ai-key input{padding:10px 13px;min-height:46px;font-size:15.5px}
+  /* 내용 붙여넣기 */
+  details.paste{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+  details.paste summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none;display:flex;align-items:center;gap:6px;min-height:44px}
+  details.paste summary::-webkit-details-marker{display:none}
+  details.paste summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .15s}
+  details.paste[open] summary::after{transform:rotate(180deg)}
+  details.paste .paste-desc{margin:8px 0 10px;color:var(--muted);font-size:15px}
+  details.paste textarea{min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.5}
+  details.paste .btn{margin-top:10px}
   .err{display:none;color:var(--danger);font-weight:700;margin-top:8px;font-size:15px}
   .err.show{display:block}
   .chips{display:flex;flex-wrap:wrap;gap:9px}
@@ -302,6 +311,13 @@
       <input type="text" id="f-must" placeholder="예: 강점 체크 14개, 혼자 작성하기 (짝꿍 나눔 없음)" autocomplete="off">
     </div>
 
+    <details class="paste" id="paste-box">
+      <summary>📋 반디·뮤즈가 쓴 내용 붙여넣기</summary>
+      <p class="paste-desc">반디나 뮤즈가 만든 JSON을 붙여넣고 [내용 넣기]를 누르면 결과 화면에 그대로 들어가요.</p>
+      <textarea id="f-ai-json" aria-label="붙여넣을 JSON" spellcheck="false" placeholder='{"goal":"…","rows":[{"min":10,"name":"…","desc":"…"}],"slides":[{"name":"…","desc":"…"}],"sheet":[{"name":"…","desc":"…"}],"qa":[{"q":"…","a":"…"}]}'></textarea>
+      <button type="button" class="btn" id="btn-apply-json">내용 넣기</button>
+    </details>
+
     <div class="field ai-key">
       <label class="lab" for="f-api-key">🔑 AI 열쇠 — 제미나이 API 키 <span class="hint">이 브라우저에만 저장돼요</span></label>
       <input type="password" id="f-api-key" placeholder="AI Studio에서 만든 키를 붙여넣으세요" autocomplete="off" spellcheck="false">
@@ -351,7 +367,7 @@
     <p class="toast" id="toast" role="status"></p>
     <p class="next-note">복사한 내용을 <strong>허브에 붙여넣거나 반디에게 보내면</strong> 함께 다듬을 수 있어요.<br>
     마음에 들면 다음 단계에서 <strong>기술교육 템플릿</strong>을 붙여요.<br>
-    <span class="ver">v3 · 2026-12-20 — AI 내용 채우기 추가</span></p>
+    <span class="ver">v4 · 2026-12-20 — 내용 붙여넣기 · 빠른 모드</span></p>
   </section>
 
 </main>
@@ -671,6 +687,17 @@
     }catch(e){}
   });
 
+  /* 입력 칸에서 강의 조건 모으기 (AI 채우기·내용 붙여넣기가 함께 씀) */
+  function readCtx(){
+    return {
+      title: $("f-title").value.trim(),
+      audience: getAudience(),
+      minutes: getTime(),
+      goal: $("f-goal").value.trim(),
+      must: $("f-must").value.trim()
+    };
+  }
+
   function buildPrompt(inp){
     var L = [];
     L.push("당신은 50~70대 수강생을 오래 가르쳐 온 베테랑 강사입니다. 아래 조건으로 '일반교육' 강의안을 만드세요.");
@@ -706,17 +733,20 @@
     try{
       if(typeof AbortController !== "undefined"){
         ctrl = new AbortController();
-        timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 90000);
+        timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 240000);
       }
     }catch(e){ ctrl = null; timer = null; }
     var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model +
       ":generateContent?key=" + encodeURIComponent(key);
+    var generationConfig = { temperature: 0.7, responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA };
+    /* Gemini 3 세대만 thinkingLevel 지원(기본 MEDIUM이 느려 LOW로). 2.5 등에 넣으면 400 오류 */
+    if(/^gemini-3/i.test(model)) generationConfig.thinkingConfig = { thinkingLevel: "low" };
     var opt = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA }
+        generationConfig: generationConfig
       })
     };
     if(ctrl) opt.signal = ctrl.signal;
@@ -763,12 +793,20 @@
     }
     var txt = parts.filter(function(p){ return p && p.thought !== true && typeof p.text === "string"; })
       .map(function(p){ return p.text; }).join("").trim();
-    /* ```json 코드펜스가 붙어 오면 벗겨내기 */
+    return parseJsonText(txt, "AI 답을 읽지 못했어요. 다시 시도해 주세요.");
+  }
+
+  /* 글에서 JSON만 뽑아 읽기 (```json 코드펜스 벗기기, 처음 { ~ 마지막 } 구간) */
+  function parseJsonText(txt, failMsg){
+    txt = String(txt == null ? "" : txt).trim();
     txt = txt.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
     var a = txt.indexOf("{"), b = txt.lastIndexOf("}");
     if(a >= 0 && b > a) txt = txt.slice(a, b + 1);
-    try{ return JSON.parse(txt); }
-    catch(e){ throw { kind: "parse", message: "AI 답을 읽지 못했어요. 다시 시도해 주세요." }; }
+    var v;
+    try{ v = JSON.parse(txt); }
+    catch(e){ throw { kind: "parse", message: failMsg }; }
+    if(!v || typeof v !== "object" || Array.isArray(v)) throw { kind: "parse", message: failMsg };
+    return v;
   }
 
   function normStr(v){ return (typeof v === "string") ? v.trim() : (v == null ? "" : String(v).trim()); }
@@ -857,13 +895,7 @@
       return;
     }
 
-    var ctx = {
-      title: title,
-      audience: getAudience(),
-      minutes: getTime(),
-      goal: $("f-goal").value.trim(),
-      must: $("f-must").value.trim()
-    };
+    var ctx = readCtx();
 
     var btn = $("btn-ai");
     var label = btn.textContent;
@@ -889,6 +921,24 @@
   }
 
   $("btn-ai").addEventListener("click", aiFill);
+
+  /* 반디·뮤즈가 쓴 JSON을 붙여넣어 결과에 넣기 */
+  function applyPasted(){
+    var title = $("f-title").value.trim();
+    if(!title){ titleMissing(); return; }
+    clearTitleError();
+    var failMsg = "붙여넣은 내용을 읽지 못했어요. JSON을 그대로 붙여넣었는지 확인해 주세요.";
+    aiToast("", false);
+    try{
+      var ai = parseJsonText($("f-ai-json").value, failMsg);
+      var res = applyAi(ai, readCtx());
+      render(res.data);
+      toast("내용을 넣었어요 — 꼭 한 번 읽어 보고 다듬어 주세요");
+    }catch(err){
+      aiToast((err && err.kind === "parse" && err.message) ? err.message : failMsg, true);
+    }
+  }
+  $("btn-apply-json").addEventListener("click", applyPasted);
 
   /* 복사 */
   $("btn-copy").addEventListener("click", function(){
